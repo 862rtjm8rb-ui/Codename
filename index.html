@@ -1,0 +1,28 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Gizli Kodlar</title><style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#f9fafb;font:16px system-ui;text-align:center;padding:12px}main{max-width:720px;margin:auto}button,input,select{font:inherit;border:0;border-radius:10px;padding:12px;margin:4px}button{background:#334155;color:white;cursor:pointer}button.primary{background:#0d9488}input,select{background:#fff;color:#111;max-width:95%}.scores{display:flex;justify-content:space-between;align-items:center;gap:5px}.team{flex:1;padding:8px;border-radius:12px}.red{background:#a6313c}.blue{background:#245ca4}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:14px 0}.tile{margin:0;min-height:62px;padding:3px;font-size:clamp(10px,2.8vw,16px);font-weight:bold;background:#e9dfc7;color:#302b23;overflow-wrap:anywhere}.tile.red{background:#b83b46;color:white}.tile.blue{background:#3675c3;color:white}.tile.black{background:#181818;color:white}.tile.neutral{background:#9c9485;color:white}.secret{border:3px solid #111}.panel{background:#1e293b;padding:12px;border-radius:14px;margin:10px 0}small{color:#cbd5e1}#msg{min-height:48px}h1{margin:12px 0}a{color:#5eead4}
+</style><main><h1>🕵️ GİZLİ KODLAR</h1><div id="setup" class="panel"><h2>Oyuna giriş</h2><input id="name" placeholder="Oyuncu adı"><br><select id="team"><option value="red">🔴 Kırmızı takım</option><option value="blue">🔵 Mavi takım</option></select><select id="role"><option value="guess">Tahminci</option><option value="chief">Casus şefi</option></select><br><button class="primary" onclick="join()">Oyuna gir</button><p><small>Bu sürüm tek cihazda veya aynı dosya üzerinde dönüşümlü oynanan bir prototiptir. İnternet üzerinden canlı oda bağlantısı içermez.</small></p></div><section id="game" hidden><div class="scores"><div class="team red">🔴 Kırmızı <b id="rs">9</b></div><div><small id="player"></small><br><b id="turn"></b></div><div class="team blue">🔵 Mavi <b id="bs">8</b></div></div><div class="panel"><div id="clueText">İpucu bekleniyor</div><div id="clueForm"><input id="clue" placeholder="Tek kelimelik ipucu"><input id="num" type="number" min="1" max="9" value="2" style="width:65px"><button class="primary" onclick="sendClue()">İpucu ver</button></div></div><div class="board" id="board"></div><div id="msg">Oyuncuların hazır olmasını bekleyin.</div><button id="endBtn" onclick="endTurn()">Sırayı bitir</button><button onclick="leave()">Rol değiştir</button><button onclick="newGame()">Yeni oyun</button></section></main><script src="/socket.io/socket.io.js"></script><script>
+const $=id=>document.getElementById(id);
+const socket=io();let state=null,me='',room='',side='red',role='guess';
+$('setup').innerHTML='<h2>Çevrim içi giriş</h2><input id="name" placeholder="Oyuncu adı"><br><button class="primary" onclick="createRoom()">Oda oluştur</button><br><input id="room" placeholder="Oda kodu"><button onclick="joinRoom()">Odaya katıl</button><p id="status"></p>';
+function identity(){return $('name').value.trim()||'Oyuncu'}
+function createRoom(){me=identity();socket.emit('create',{name:me},enter)}
+function joinRoom(){me=identity();socket.emit('join',{name:me,room:$('room').value.trim().toUpperCase()},enter)}
+function enter(r){if(!r.ok){$('status').textContent=r.error;return}room=r.room;$('setup').hidden=true;$('game').hidden=false}
+function act(action,data={}){socket.emit('act',{action,...data},r=>{if(!r.ok)$('msg').textContent=r.error})}
+function leave(){act('leave');location.reload()}
+function newGame(){act('new')}
+function sendClue(){act('clue',{word:$('clue').value,number:Number($('num').value)})}
+function endTurn(){act('end')}
+socket.on('state',s=>{state=s;render()});
+socket.on('disconnect',()=>{$('msg').textContent='Bağlantı kesildi. Sayfayı yenileyip tekrar katılın.'});
+function render(){if(!state)return;let p=state.players.find(x=>x.id===socket.id);if(!p)return;side=p.team;role=p.role;
+$('rs').textContent=state.cards.filter(c=>c.color==='red'&&!c.open).length;$('bs').textContent=state.cards.filter(c=>c.color==='blue'&&!c.open).length;
+$('turn').textContent=state.winner?'Oyun bitti':state.turn==='red'?'🔴 Kırmızı sıra':'🔵 Mavi sıra';
+$('player').textContent=me+' · '+(role==='chief'?'Casus şefi':'Tahminci');
+$('clueText').textContent=state.clue?`İpucu: ${state.clue.word} · ${state.clue.number}`:'İpucu bekleniyor';
+$('clueForm').hidden=role!=='chief'||side!==state.turn||!!state.clue||!!state.winner||!state.started;
+$('board').innerHTML='';state.cards.forEach((c,i)=>{let b=document.createElement('button');b.className='tile '+(c.open||role==='chief'?(c.color||''):'')+(role==='chief'&&!c.open?' secret':'');b.textContent=c.word;b.onclick=()=>act('pick',{index:i});$('board').appendChild(b)});
+$('msg').textContent='Oda: '+room+' · '+state.message+'\n'+state.players.map(x=>x.name+' ('+(x.team==='red'?'🔴':'🔵')+(x.role==='chief'?' Şef':' Tahminci')+')').join(', ');
+$('endBtn').hidden=!!state.winner;
+}
+</script></html>

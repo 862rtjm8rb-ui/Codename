@@ -1,0 +1,1 @@
+GİZLİ KODLAR\n1. Node.js 18+ kurun.\n2. npm install\n3. npm start\n4. http://localhost:3000 açın.\nİnternet için Node.js destekli bir sunucuya yükleyin. PORT otomatik kullanılır. Oda kodunu arkadaşlarınıza verin.\nTest edilmemiştir; bağımlılıklar npm üzerinden kurulmalıdır. Odalar RAM üzerinde geçicidir.
